@@ -1,0 +1,6 @@
+node_modules/
+assets/media/*
+!assets/media/.gitkeep
+assets/previews/*
+!assets/previews/.gitkeep
+.DS_Store

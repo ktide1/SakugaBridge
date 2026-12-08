@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self' file: https://www.sakugabooru.com data: blob:; img-src 'self' file: https://www.sakugabooru.com data: blob:; media-src 'self' file: https://www.sakugabooru.com blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' file: https://www.sakugabooru.com;">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SakugaBridge</title>
+  <link rel="stylesheet" href="css/panel.css">
+</head>
+<body>
+  <header class="site-header">
+    <img class="wordmark" src="assets/sakugabooru-logo.png" alt="Sakugabooru">
+    <span class="bridge-label">AE BRIDGE</span>
+    <span class="version-badge" id="version-badge">v0.5</span>
+  </header>
+
+  <nav class="top-nav" aria-label="Panel navigation">
+    <button class="nav-link active" data-view="library" data-mode="latest" type="button">Latest</button>
+    <button class="nav-link" data-view="library" data-mode="popular" type="button">Popular</button>
+    <button class="nav-link" data-view="tags" type="button">Tags</button>
+    <button class="nav-link" data-view="artists" type="button">Artists</button>
+    <button class="nav-link" data-view="pools" type="button">Pools</button>
+    <button class="nav-link" data-view="favorites" type="button">Imported</button>
+    <a class="nav-link external" href="https://www.sakugabooru.com/" data-external>Open Site ↗</a>
+  </nav>
+
+  <main>
+    <section class="search-strip">
+      <label class="search-field search-grow">
+        <span>Search whole site</span>
+        <div class="search-combo">
+          <input id="local-search" type="search" autocomplete="off"
+            placeholder="tag, anime, artist, or post ID — Enter searches the whole site">
+          <div id="suggest-box" class="suggest-box" hidden></div>
+        </div>
+      </label>
+      <label class="search-field sort-field">
+        <span>Sort</span>
+        <select id="sort-select">
+          <option value="">Newest</option>
+          <option value="order:score">Score</option>
+          <option value="order:rank">Rank</option>
+          <option value="order:favcount">Favorites</option>
+          <option value="order:random">Random</option>
+        </select>
+      </label>
+      <label class="search-field anime-filter">
+        <span>Filter page</span>
+        <select id="anime-filter">
+          <option value="">All on page</option>
+        </select>
+      </label>
+      <button id="fetch-search" class="action primary" title="Search Sakugabooru JSON API (whole catalog)">
+        SEARCH SITE
+      </button>
+    </section>
+
+    <section class="quick-tags" id="quick-tags" aria-label="Quick tags"></section>
+
+    <section class="notice" id="notice">
+      <span class="notice-dot"></span>
+      <span id="notice-text">Connecting to live Sakugabooru…</span>
+    </section>
+
+    <section id="library-view" class="view active">
+      <aside class="sidebar">
+        <h2>On this page</h2>
+        <div id="anime-nav" class="anime-nav"></div>
+        <div class="sidebar-rule"></div>
+        <h2>Browse tips</h2>
+        <p class="fine-print">
+          SEARCH SITE hits the full Sakugabooru catalog (JSON API), not only this page.
+          Use Tags / Artists / Pools tabs to explore. Spaces become underscores automatically.
+        </p>
+        <div class="sidebar-rule"></div>
+        <h2>Import</h2>
+        <label class="check-row">
+          <input id="place-playhead" type="checkbox" checked>
+          <span>Add at playhead</span>
+        </label>
+        <p class="fine-print">
+          Clips land in the active comp, or in the project panel when no comp is open. Media caches to Documents\SakugaBridge Media. Attribution is written on the layer.
+        </p>
+      </aside>
+
+      <div class="content">
+        <div class="content-heading">
+          <div>
+            <span class="eyebrow" id="result-eyebrow">LIVE CATALOG</span>
+            <h1 id="result-heading">Latest Sakuga</h1>
+          </div>
+          <div id="result-count" class="result-count">—</div>
+        </div>
+        <div id="sections" class="sections" aria-live="polite"></div>
+        <div id="pagination-controls" class="pagination-controls" hidden>
+          <button id="previous-page" class="action secondary" type="button">← PREVIOUS</button>
+          <span id="page-status">PAGE 1 · 40 POSTS</span>
+          <button id="next-page" class="action primary" type="button">NEXT 40 →</button>
+          <label class="page-jump">
+            <span>PAGE</span>
+            <input id="page-number" type="number" min="1" step="1" value="1">
+          </label>
+          <button id="go-page" class="action secondary" type="button">GO</button>
+          <button id="use-offline" class="action secondary" type="button">OFFLINE FALLBACK</button>
+        </div>
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-mark">作</div>
+          <h2>No matching cuts</h2>
+          <p id="empty-hint">Try Tags tab for autocomplete, or a different spelling (underscores).</p>
+          <div id="empty-suggestions" class="empty-suggestions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tags-view" class="view browse-view">
+      <div class="browse-toolbar">
+        <label class="search-field">
+          <span>Find tags</span>
+          <input id="tag-filter" type="search" placeholder="type part of a tag name…">
+        </label>
+        <label class="search-field">
+          <span>Type</span>
+          <select id="tag-type-filter">
+            <option value="3">Anime / copyright</option>
+            <option value="1">Artist</option>
+            <option value="0">General</option>
+            <option value="4">Character</option>
+            <option value="5">Meta</option>
+            <option value="">All types</option>
+          </select>
+        </label>
+        <button id="tag-reload" class="action secondary" type="button">RELOAD</button>
+      </div>
+      <div id="tags-list" class="browse-list"></div>
+    </section>
+
+    <section id="artists-view" class="view browse-view">
+      <div class="browse-toolbar">
+        <label class="search-field">
+          <span>Find artists</span>
+          <input id="artist-filter" type="search" placeholder="animator name…">
+        </label>
+        <button id="artist-reload" class="action secondary" type="button">RELOAD TOP ARTISTS</button>
+      </div>
+      <div id="artists-list" class="browse-list"></div>
+    </section>
+
+    <section id="pools-view" class="view browse-view">
+      <div class="browse-toolbar">
+        <label class="search-field">
+          <span>Find pools</span>
+          <input id="pool-filter" type="search" placeholder="pool name…">
+        </label>
+        <button id="pool-reload" class="action secondary" type="button">RELOAD POOLS</button>
+      </div>
+      <div id="pools-list" class="browse-list"></div>
+    </section>
+
+    <section id="favorites-view" class="view imported-view">
+      <div class="content-heading">
+        <div>
+          <span class="eyebrow">THIS SESSION</span>
+          <h1>Imported clips</h1>
+        </div>
+      </div>
+      <div id="imported-list" class="imported-list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="runtime-status">Checking After Effects connection…</span>
+    <span class="footer-separator">•</span>
+    <button id="open-cache" class="text-button" type="button">Reveal media cache</button>
+    <span class="footer-separator">•</span>
+    <span class="footer-note">JSON API · full catalog</span>
+  </footer>
+
+  <template id="post-card-template">
+    <article class="post-card">
+      <div class="media-shell">
+        <img class="poster" alt="">
+        <video class="hover-video" muted loop playsinline preload="none"></video>
+        <span class="status-star" aria-hidden="true">★</span>
+        <span class="duration-badge">HOVER</span>
+        <div class="card-actions">
+          <button class="import-button" type="button">+ TIMELINE</button>
+          <button class="open-button" type="button" title="Open original post">↗</button>
+        </div>
+      </div>
+      <div class="post-meta">
+        <div class="meta-primary">
+          <span class="post-id"></span>
+          <span class="dimensions"></span>
+        </div>
+        <div class="tag-line"></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="js/parser.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/panel.js"></script>
+</body>
+</html>
